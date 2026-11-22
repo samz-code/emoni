@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import SEO from "@/components/SEO";
 import CourseCard from "@/components/CourseCard";
 import { supabase } from "@/lib/supabase";
-import { Loader2, AlertCircle } from "lucide-react";
+import { LoaderPinwheel, Unplug } from "lucide-react";
 import { applicableOffer, useOffers } from "@/lib/servicePricing";
 
 export interface Course {
@@ -128,7 +128,7 @@ const Courses = () => {
           {/* Loading State */}
           {loading && (
             <div className="flex items-center justify-center py-20 gap-2 text-ink/70 font-body">
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <LoaderPinwheel className="w-5 h-5 animate-spin" aria-hidden="true" />
               <span>Fetching courses...</span>
             </div>
           )}
@@ -136,7 +136,7 @@ const Courses = () => {
           {/* Error State */}
           {error && (
             <div className="mt-8 flex items-center gap-3 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg font-body text-sm">
-              <AlertCircle className="w-5 h-5 shrink-0" />
+              <Unplug className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Failed to load courses from database: {error}</span>
             </div>
           )}

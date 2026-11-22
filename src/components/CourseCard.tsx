@@ -27,6 +27,11 @@ export interface Course {
 const WHATSAPP_NUMBER = "254727492545";
 const MAX_HIGHLIGHTS = 5;
 
+// Flat dotted pattern (inline SVG, no gradient).
+const DOT_PATTERN = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='3' cy='3' r='1.5' fill='white' fill-opacity='0.12'/></svg>"
+)}")`;
+
 const initialsOf = (name: string) =>
   (name || "")
     .split(/\s+/)
@@ -38,10 +43,7 @@ const initialsOf = (name: string) =>
 const BannerFallback = ({ name }: { name: string }) => (
   <div
     className="absolute inset-0 flex items-center justify-center bg-forest"
-    style={{
-      backgroundImage:
-        "repeating-linear-gradient(135deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 14px)",
-    }}
+    style={{ backgroundImage: DOT_PATTERN }}
     aria-hidden="true"
   >
     <span className="font-display text-6xl tracking-wide text-cream/80">{initialsOf(name)}</span>

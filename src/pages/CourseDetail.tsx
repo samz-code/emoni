@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  ArrowRight, ArrowUpRight, Award, BookOpen, CalendarDays, CheckCircle2, ClipboardCheck,
-  Clock, FolderOpen, Gift, LifeBuoy, Loader2, Monitor, Signal, Users, Wrench,
+  Backpack, Cast, Compass, Flag, Hammer, Hourglass, LoaderPinwheel,
+  MessagesSquare, Mountain, MoveRight, MoveUpRight, Package, Route, Shapes, Sprout, Stamp, Sunrise,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import SEO, { SITE_URL } from "@/components/SEO";
@@ -119,7 +119,7 @@ function PriceTag({
  * Renders a long description:
  * - "Week 1: Title." style openings are bolded
  * - short single-line paragraphs without a full stop become sub-headings
- * - paragraphs where every line starts with -, • or * become tick lists
+ * - paragraphs where every line starts with -, • or * become bullet lists
  */
 function RichParagraphs({ text }: { text: string }) {
   return (
@@ -132,7 +132,7 @@ function RichParagraphs({ text }: { text: string }) {
             <ul key={index} className="space-y-2">
               {lines.map((line, i) => (
                 <li key={i} className="flex gap-3 font-body text-base leading-relaxed text-ink/85">
-                  <CheckCircle2 size={18} aria-hidden="true" className="mt-1 shrink-0 text-ember" />
+                  <Sprout size={18} aria-hidden="true" className="mt-1 shrink-0 text-ember" />
                   <span className="min-w-0 break-words">{line.replace(BULLET, "")}</span>
                 </li>
               ))}
@@ -175,7 +175,7 @@ function RichParagraphs({ text }: { text: string }) {
 }
 
 /**
- * Renders a curriculum module description, one tick per line.
+ * Renders a curriculum module description, one marker per line.
  * Lines starting with "Project N:" are bold.
  */
 function ModuleLines({ text }: { text: string }) {
@@ -190,6 +190,7 @@ function ModuleLines({ text }: { text: string }) {
     <ul className="mt-3 space-y-2">
       {lines.map((line, i) => {
         const isProject = /^project\s*\d*\s*:/i.test(line);
+        const LineIcon = isProject ? Flag : Sprout;
         return (
           <li
             key={i}
@@ -197,7 +198,7 @@ function ModuleLines({ text }: { text: string }) {
               isProject ? "font-semibold text-ink" : "text-ink/75"
             }`}
           >
-            <CheckCircle2
+            <LineIcon
               size={17}
               aria-hidden="true"
               className={`mt-0.5 shrink-0 ${isProject ? "text-forest" : "text-ember"}`}
@@ -284,7 +285,7 @@ const CourseDetail = () => {
   if (isLoading) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-paper py-32">
-        <Loader2 size={36} className="mb-4 animate-spin text-ember" aria-hidden="true" />
+        <LoaderPinwheel size={36} className="mb-4 animate-spin text-ember" aria-hidden="true" />
         <p className="font-body text-sm text-ink/60">Loading course…</p>
       </main>
     );
@@ -339,19 +340,19 @@ const CourseDetail = () => {
   const contactHref = `/contact?course=${encodeURIComponent(course.id)}`;
 
   const facts = [
-    course.duration && { icon: Clock, label: "Duration", value: course.duration },
-    course.level && { icon: Signal, label: "Level", value: course.level },
-    course.format && { icon: Monitor, label: "Format", value: course.format },
-    course.start_date && { icon: CalendarDays, label: "Next start", value: course.start_date },
-    course.audience && { icon: Users, label: "Who it's for", value: course.audience },
+    course.duration && { icon: Hourglass, label: "Duration", value: course.duration },
+    course.level && { icon: Mountain, label: "Level", value: course.level },
+    course.format && { icon: Cast, label: "Format", value: course.format },
+    course.start_date && { icon: Sunrise, label: "Next start", value: course.start_date },
+    course.audience && { icon: Compass, label: "Who it's for", value: course.audience },
     projectCount > 0 && {
-      icon: FolderOpen,
+      icon: Shapes,
       label: "Practice",
       value: `${projectCount} hands-on project${projectCount === 1 ? "" : "s"}`,
     },
-    course.certificate && { icon: Award, label: "Credential", value: "Certificate of completion" },
-    course.live_support && { icon: LifeBuoy, label: "Support", value: "Live support & cohort sessions" },
-  ].filter(Boolean) as { icon: typeof Clock; label: string; value: string }[];
+    course.certificate && { icon: Stamp, label: "Credential", value: "Certificate of completion" },
+    course.live_support && { icon: MessagesSquare, label: "Support", value: "Live support & cohort sessions" },
+  ].filter(Boolean) as { icon: typeof Hourglass; label: string; value: string }[];
 
   const crumbs: Crumb[] = [
     { label: "Home", to: "/" },
@@ -494,7 +495,7 @@ const CourseDetail = () => {
                     to={contactHref}
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-olive px-6 py-3 font-body text-sm font-semibold text-ink transition-colors hover:bg-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
                   >
-                    {status.cta} <ArrowUpRight size={16} aria-hidden="true" />
+                    {status.cta} <MoveUpRight size={16} aria-hidden="true" />
                   </Link>
                   <Link
                     to="/contact"
@@ -583,7 +584,7 @@ const CourseDetail = () => {
                     key={`${item}-${index}`}
                     className="flex gap-3 rounded-xl border border-border bg-snow p-4 font-body text-sm text-ink/85 sm:text-base"
                   >
-                    <CheckCircle2 size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-ember" />
+                    <Sprout size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-ember" />
                     <span className="min-w-0 break-words">{item}</span>
                   </li>
                 ))}
@@ -595,7 +596,7 @@ const CourseDetail = () => {
             <section aria-labelledby="course-curriculum">
               <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-ember">Curriculum</p>
               <h2 id="course-curriculum" className="mt-2 flex items-center gap-3 font-display text-2xl text-ink sm:text-3xl">
-                <BookOpen size={26} aria-hidden="true" className="text-ember" />
+                <Route size={26} aria-hidden="true" className="text-ember" />
                 {modules.length} module{modules.length === 1 ? "" : "s"}, step by step
               </h2>
               <ol className="mt-6 space-y-4">
@@ -622,7 +623,7 @@ const CourseDetail = () => {
               {tools.length > 0 && (
                 <section aria-labelledby="course-tools" className="rounded-2xl border border-border bg-snow p-6 sm:p-8">
                   <h2 id="course-tools" className="flex items-center gap-2 font-display text-xl text-ink">
-                    <Wrench size={20} aria-hidden="true" className="text-ember" /> Tools you will use
+                    <Hammer size={20} aria-hidden="true" className="text-ember" /> Tools you will use
                   </h2>
                   <ul className="mt-5 flex flex-wrap gap-2">
                     {tools.map((tool, index) => (
@@ -640,7 +641,7 @@ const CourseDetail = () => {
               {course.audience && (
                 <section aria-labelledby="course-audience" className="rounded-2xl border border-border bg-snow p-6 sm:p-8">
                   <h2 id="course-audience" className="flex items-center gap-2 font-display text-xl text-ink">
-                    <Users size={20} aria-hidden="true" className="text-ember" /> Who it is for
+                    <Compass size={20} aria-hidden="true" className="text-ember" /> Who it is for
                   </h2>
                   <p className="mt-5 break-words font-body text-base leading-relaxed text-ink/80">
                     {course.audience}
@@ -653,7 +654,7 @@ const CourseDetail = () => {
           {requirements.length > 0 && (
             <section aria-labelledby="course-requirements" className="rounded-2xl border border-border bg-snow p-6 sm:p-8">
               <h2 id="course-requirements" className="flex items-center gap-2 font-display text-xl text-ink">
-                <ClipboardCheck size={20} aria-hidden="true" className="text-ember" /> Requirements
+                <Backpack size={20} aria-hidden="true" className="text-ember" /> Requirements
               </h2>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {requirements.map((item, index) => (
@@ -661,7 +662,7 @@ const CourseDetail = () => {
                     key={`${item}-${index}`}
                     className="flex gap-3 font-body text-sm text-ink/85 sm:text-base"
                   >
-                    <CheckCircle2 size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-forest" />
+                    <Sprout size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-forest" />
                     <span className="min-w-0 break-words">{item}</span>
                   </li>
                 ))}
@@ -692,7 +693,7 @@ const CourseDetail = () => {
           {bonuses.length > 0 && (
             <section aria-labelledby="course-bonuses" className="patterned-surface rounded-2xl bg-forest p-6 text-cream sm:p-10">
               <h2 id="course-bonuses" className="flex items-center gap-3 font-display text-2xl sm:text-3xl">
-                <Gift size={26} aria-hidden="true" className="text-olive" /> Bonuses included
+                <Package size={26} aria-hidden="true" className="text-olive" /> Bonuses included
               </h2>
               <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                 {bonuses.map((bonus, index) => (
@@ -700,7 +701,7 @@ const CourseDetail = () => {
                     key={`${bonus}-${index}`}
                     className="flex gap-3 rounded-xl border border-cream/15 bg-cream/5 p-4 font-body text-sm sm:text-base"
                   >
-                    <CheckCircle2 size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-olive" />
+                    <Sprout size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-olive" />
                     <span className="min-w-0 break-words">{bonus}</span>
                   </li>
                 ))}
@@ -747,7 +748,7 @@ const CourseDetail = () => {
                           <span className="text-ink/55">
                             {[item.duration, relatedPrice].filter(Boolean).join(" · ")}
                           </span>
-                          <ArrowRight
+                          <MoveRight
                             size={16}
                             aria-hidden="true"
                             className="text-forest transition-transform group-hover:translate-x-1"
@@ -781,7 +782,7 @@ const CourseDetail = () => {
               to={contactHref}
               className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-olive px-6 py-3 font-body text-sm font-semibold text-ink transition-colors hover:bg-cream hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
             >
-              {status.cta} <ArrowUpRight size={16} aria-hidden="true" />
+              {status.cta} <MoveUpRight size={16} aria-hidden="true" />
             </Link>
           </section>
         </div>

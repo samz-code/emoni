@@ -1,11 +1,15 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
-// ─── Official brand SVG logos ─────────────────────────────────────────────────
+const WHATSAPP_HREF = "https://wa.me/254727492545";
+const IDLE_DELAY = 700; // ms without scrolling before the badge returns
+const RING_TEXT = "CHAT ON WHATSAPP • CHAT ON WHATSAPP • ";
+const RING_RADIUS = 38;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
-// WhatsApp — official logo from Meta / WhatsApp Brand Resources
+// WhatsApp logo mark
 const WhatsAppSVG = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 24 24" className="h-6 w-6 md:h-7 md:w-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <path
       fillRule="evenodd"
       clipRule="evenodd"
@@ -15,145 +19,83 @@ const WhatsAppSVG = () => (
   </svg>
 );
 
-// ─── Button config ───────────────────────────────────────────────────────────
-
-const buttons = [
-  {
-    id: "whatsapp",
-    SVG: WhatsAppSVG,
-    href: "https://wa.me/254727492545",
-    bg: "#25D366",
-    ringColor: "rgba(37,211,102,0.45)",
-    tooltip: "Chat on WhatsApp",
-  },
-];
-
-// ─── Pulse ring ───────────────────────────────────────────────────────────────
-
-const PulseRing = ({ color }: { color: string }) => (
-  <>
-    {[0, 1].map((i) => (
-      <motion.span
-        key={i}
-        className="absolute inset-0 rounded-full pointer-events-none"
-        style={{ background: color }}
-        initial={{ scale: 1, opacity: 0.55 }}
-        animate={{ scale: 2.2, opacity: 0 }}
-        transition={{
-          duration: 1.8,
-          repeat: Infinity,
-          delay: i * 0.9,
-          ease: "easeOut",
-        }}
-      />
-    ))}
-  </>
-);
-
-// ─── Main component ───────────────────────────────────────────────────────────
-
 const FloatingWidgets = () => {
-  const [dimmed, setDimmed] = useState(false);
-  const [hovering, setHovering] = useState<string | null>(null);
+  const [scrolling, setScrolling] = useState(false);
+  const idleTimer = useRef<number | null>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    let dimTimer: ReturnType<typeof setTimeout>;
-    const reset = () => {
-      setDimmed(false);
-      clearTimeout(dimTimer);
-      dimTimer = setTimeout(() => setDimmed(true), 8000);
+    const onScroll = () => {
+      // Hide while the page is moving, bring it back once scrolling stops.
+      setScrolling(true);
+      if (idleTimer.current !== null) window.clearTimeout(idleTimer.current);
+      idleTimer.current = window.setTimeout(() => setScrolling(false), IDLE_DELAY);
     };
-    reset();
-    window.addEventListener("mousemove", reset);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      clearTimeout(dimTimer);
-      window.removeEventListener("mousemove", reset);
+      window.removeEventListener("scroll", onScroll);
+      if (idleTimer.current !== null) window.clearTimeout(idleTimer.current);
     };
   }, []);
 
-  const isDimmed = dimmed && !hovering;
-
   return (
     <motion.div
-      initial={{ opacity: 0, x: 60 }}
-      animate={{ opacity: isDimmed ? 0.2 : 1, x: 0 }}
-      transition={{ type: "spring", stiffness: 260, damping: 22 }}
-      className="fixed bottom-6 right-5 z-[100] flex flex-col gap-4 md:bottom-8 md:right-7"
+      initial={{ opacity: 0, x: 80, rotate: -20 }}
+      animate={
+        scrolling
+          ? { opacity: 0, x: 80, rotate: 20 }
+          : { opacity: 1, x: 0, rotate: 0 }
+      }
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : { type: "spring", stiffness: 220, damping: 20 }
+      }
+      style={{ pointerEvents: scrolling ? "none" : "auto" }}
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[100] md:bottom-8 md:right-7"
     >
-      {buttons.map((btn, index) => (
-        <motion.div
-          key={btn.id}
-          initial={{ opacity: 0, scale: 0.4, x: 40 }}
-          animate={{ opacity: 1, scale: 1, x: 0 }}
-          transition={{
-            type: "spring",
-            stiffness: 300,
-            damping: 20,
-            delay: index * 0.15,
-          }}
-          className="relative flex items-center justify-end"
-          onMouseEnter={() => setHovering(btn.id)}
-          onMouseLeave={() => setHovering(null)}
+      <a
+        href={WHATSAPP_HREF}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat on WhatsApp"
+        tabIndex={scrolling ? -1 : 0}
+        className="group relative flex h-[76px] w-[76px] items-center justify-center rounded-full bg-forest shadow-xl transition-transform duration-300 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember md:h-[92px] md:w-[92px]"
+      >
+        {/* Rotating text ring (pauses on hover) */}
+        <svg
+          viewBox="0 0 100 100"
+          className="absolute inset-0 h-full w-full animate-spin text-cream [animation-duration:16s] group-hover:[animation-play-state:paused] motion-reduce:animate-none"
+          aria-hidden="true"
         >
-          {/* Tooltip */}
-          <AnimatePresence>
-            {hovering === btn.id && (
-              <motion.div
-                initial={{ opacity: 0, x: 12, scale: 0.9 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 12, scale: 0.9 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className="absolute right-full mr-3.5 flex items-center pointer-events-none"
-              >
-                <span
-                  className="font-body text-[12.5px] font-semibold text-white whitespace-nowrap rounded-lg px-3.5 py-2 shadow-xl"
-                  style={{ background: btn.bg }}
-                >
-                  {btn.tooltip}
-                </span>
-                {/* Arrow */}
-                <span
-                  className="absolute -right-[5px] top-1/2 -translate-y-1/2 w-0 h-0"
-                  style={{
-                    borderTop: "5px solid transparent",
-                    borderBottom: "5px solid transparent",
-                    borderLeft: `5px solid ${btn.bg}`,
-                  }}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Button */}
-          <motion.a
-            href={btn.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={btn.tooltip}
-            whileHover={{ scale: 1.14, rotate: 6 }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 400, damping: 18 }}
-            className="relative w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shadow-2xl"
-            style={{ background: btn.bg }}
-          >
-            {/* Pulse rings */}
-            {hovering !== btn.id && <PulseRing color={btn.ringColor} />}
-
-            {/* Gloss sheen */}
-            <span
-              className="absolute inset-0 rounded-full pointer-events-none"
-              style={{
-                background: "linear-gradient(145deg, rgba(255,255,255,0.28) 0%, transparent 60%)",
-              }}
+          <defs>
+            <path
+              id="whatsapp-ring"
+              d={`M 50 50 m -${RING_RADIUS} 0 a ${RING_RADIUS} ${RING_RADIUS} 0 1 1 ${RING_RADIUS * 2} 0 a ${RING_RADIUS} ${RING_RADIUS} 0 1 1 -${RING_RADIUS * 2} 0`}
             />
+          </defs>
+          <text
+            fill="currentColor"
+            fontSize="9.5"
+            fontWeight="700"
+            letterSpacing="1"
+            className="font-body"
+          >
+            <textPath
+              href="#whatsapp-ring"
+              textLength={RING_LENGTH - 2}
+              lengthAdjust="spacing"
+            >
+              {RING_TEXT}
+            </textPath>
+          </text>
+        </svg>
 
-            {/* Logo */}
-            <span className="relative z-10">
-              <btn.SVG />
-            </span>
-          </motion.a>
-        </motion.div>
-      ))}
+        {/* Centre button */}
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 md:h-14 md:w-14">
+          <WhatsAppSVG />
+        </span>
+      </a>
     </motion.div>
   );
 };

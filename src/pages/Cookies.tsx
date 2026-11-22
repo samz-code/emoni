@@ -1,79 +1,75 @@
 import { Link } from "react-router-dom";
 import { openCookieSettings } from "@/components/CookieConsent";
 
+// Update this by hand whenever the policy changes.
+const LAST_UPDATED = "22 November 2026";
+
 const CATEGORIES = [
   {
     title: "Strictly necessary",
-    body: "These keep the website secure and working, and remember your cookie choice. They cannot be switched off.",
+    body: "Keep the site secure and working, and remember your cookie choice. These cannot be switched off.",
   },
   {
-    title: "Functional storage",
-    body: "With your permission, this remembers choices such as whether you have dismissed a popup.",
+    title: "Functional",
+    body: "With your permission, remember small choices such as a popup you have dismissed.",
   },
   {
     title: "Analytics",
-    body: "With your permission, these give us anonymous statistics about how visitors use the site so we can improve it.",
+    body: "With your permission, give us anonymous statistics on how the site is used so we can improve it.",
   },
   {
     title: "Marketing",
-    body: "With your permission, these help show relevant content and measure how our campaigns perform.",
+    body: "With your permission, help show relevant content and measure how our campaigns perform.",
   },
 ];
 
 export default function Cookies() {
   return (
-    <main className="min-h-screen bg-[#FBF9F5] pt-32 pb-20 px-6">
-      <div className="max-w-3xl mx-auto font-body text-[#524646]">
-        <h1 className="font-display text-4xl text-[#1A1A16] tracking-tight">Cookie Policy</h1>
-        <p className="mt-2 text-sm text-[#524646]/60">Last updated: {new Date().toLocaleDateString()}</p>
+    <main className="min-h-screen bg-[#FBF9F5] px-6 pb-24 pt-32">
+      <div className="mx-auto max-w-2xl font-body text-[#524646]">
+        <h1 className="font-display text-4xl tracking-tight text-[#1A1A16]">Cookie Policy</h1>
+        <p className="mt-2 text-sm text-[#524646]/60">Last updated {LAST_UPDATED}</p>
 
-        <section className="mt-10 space-y-3">
-          <h2 className="font-display text-2xl text-[#1A1A16]">What are cookies?</h2>
-          <p className="leading-relaxed">
-            Cookies are small text files stored on your device when you visit a website. Similar technologies, such as
-            local storage, work the same way. They help a site function, remember your preferences and understand how it
-            is used.
-          </p>
-        </section>
+        <p className="mt-8 text-lg leading-relaxed">
+          Cookies, and similar tools such as local storage, are small files kept on your device. We use them to run the
+          site, remember your preferences and understand how it is used.
+        </p>
 
-        <section className="mt-10 space-y-4">
-          <h2 className="font-display text-2xl text-[#1A1A16]">How we use them</h2>
+        <div className="mt-12 border-t border-[#E8E2D6]">
           {CATEGORIES.map((c) => (
-            <div key={c.title} className="bg-white border border-[#E8E2D6] rounded-xl p-5">
-              <h3 className="font-display text-lg text-[#1A1A16]">{c.title}</h3>
-              <p className="text-sm mt-1 leading-relaxed">{c.body}</p>
+            <div
+              key={c.title}
+              className="grid gap-1 border-b border-[#E8E2D6] py-5 sm:grid-cols-[180px_1fr] sm:gap-8"
+            >
+              <h2 className="font-display text-lg text-[#1A1A16]">{c.title}</h2>
+              <p className="text-[15px] leading-relaxed">{c.body}</p>
             </div>
           ))}
-        </section>
+        </div>
 
-        <section className="mt-10 space-y-3">
-          <h2 className="font-display text-2xl text-[#1A1A16]">Managing your choices</h2>
-          <p className="leading-relaxed">
-            You can change your consent at any time. You can also block or delete cookies in your browser settings, though
-            some parts of the site may then not work properly.
-          </p>
-          <button
-            onClick={openCookieSettings}
-            className="inline-flex px-5 py-2.5 bg-[#007979] text-[#FFE2AF] rounded-lg text-sm font-medium hover:bg-[#24B1B1] transition-colors"
-          >
-            Change cookie settings
-          </button>
-        </section>
+        <p className="mt-12 leading-relaxed">
+          You can change your consent at any time, or block and delete cookies in your browser settings, though parts of
+          the site may then stop working properly.
+        </p>
+        <button
+          type="button"
+          onClick={openCookieSettings}
+          className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-[#007979] px-5 text-sm font-medium text-[#FFE2AF] transition-colors hover:bg-[#24B1B1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007979]"
+        >
+          Change cookie settings
+        </button>
 
-        <section className="mt-10 space-y-3">
-          <h2 className="font-display text-2xl text-[#1A1A16]">Questions?</h2>
-          <p className="leading-relaxed">
-            See our{" "}
-            <Link to="/privacy" className="text-[#007979] underline underline-offset-2">
-              Privacy Policy
-            </Link>{" "}
-            or{" "}
-            <Link to="/contact" className="text-[#007979] underline underline-offset-2">
-              contact us
-            </Link>
-            .
-          </p>
-        </section>
+        <p className="mt-12 text-sm leading-relaxed text-[#524646]/70">
+          Questions? Read our{" "}
+          <Link to="/privacy" className="text-[#007979] underline underline-offset-2">
+            Privacy Policy
+          </Link>{" "}
+          or{" "}
+          <Link to="/contact" className="text-[#007979] underline underline-offset-2">
+            contact us
+          </Link>
+          .
+        </p>
       </div>
     </main>
   );
