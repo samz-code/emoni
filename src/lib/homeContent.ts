@@ -243,7 +243,10 @@ function normalizeSettings(row: Record<string, any>): SiteSettings {
    LOCAL CACHE  (stale-while-revalidate → instant repeat visits)
 ═══════════════════════════════════════════════════════════ */
 const CACHE_PREFIX = "emoni-home-v1:";
-const STALE_MS = 60_000;
+const VARIANT_PREFIX = "emoni-home-variant:";
+/** Data is treated as fresh for 5 minutes (was 60 seconds). */
+const STALE_MS = 5 * 60_000;
+const GC_MS = 30 * 60_000;
 
 type CacheEntry<T> = { at: number; data: T };
 
@@ -299,6 +302,29 @@ type ListOptions = {
   tolerant?: boolean;
 };
 
+function readVariant(table: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(VARIANT_PREFIX + table);
+  } catch {
+    return null;
+  }
+}
+
+function writeVariant(table: string, id: string) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(VARIANT_PREFIX + table, id);
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Tries the preferred query first. If that fails (e.g. a column is missing), it
+ * falls back through the variants. The variant that worked is remembered, so the
+ * failing requests are not repeated on every visit.
+ */
 async function listRows<T>(table: string, opts: ListOptions = {}): Promise<T[]> {
   const selects = opts.select?.length ? opts.select : ["*"];
   const wantPublished = opts.published ?? false;
@@ -311,21 +337,29 @@ async function listRows<T>(table: string, opts: ListOptions = {}): Promise<T[]> 
       ]
     : [{ pub: wantPublished, ord: true }];
 
+  const attempts = selects.flatMap((sel, si) =>
+    variants.map((v, vi) => ({ sel, v, id: `${si}:${vi}` })),
+  );
+  const known = readVariant(table);
+  const ordered = known
+    ? [...attempts.filter((a) => a.id === known), ...attempts.filter((a) => a.id !== known)]
+    : attempts;
+
   let lastError: unknown = null;
-  for (const sel of selects) {
-    for (const v of variants) {
-      try {
-        return await fetchPublicRows<T>(table, {
-          select: sel,
-          ...(v.pub ? { filters: { published: true } } : {}),
-          ...(v.ord && opts.order
-            ? { order: [{ column: opts.order, ascending: opts.ascending ?? true }] }
-            : {}),
-          limit: opts.limit,
-        });
-      } catch (error) {
-        lastError = error;
-      }
+  for (const a of ordered) {
+    try {
+      const rows = await fetchPublicRows<T>(table, {
+        select: a.sel,
+        ...(a.v.pub ? { filters: { published: true } } : {}),
+        ...(a.v.ord && opts.order
+          ? { order: [{ column: opts.order, ascending: opts.ascending ?? true }] }
+          : {}),
+        limit: opts.limit,
+      });
+      writeVariant(table, a.id);
+      return rows;
+    } catch (error) {
+      lastError = error;
     }
   }
   throw lastError;
@@ -336,86 +370,32 @@ async function getSingleRow<T>(table: string): Promise<T | null> {
   return rows[0] ?? null;
 }
 
-function useHomeQuery<T>(key: string, fn: () => Promise<T>) {
-  return useQuery<T>({
-    queryKey: ["home", key],
-    queryFn: async () => {
-      const data = await fn();
-      writeCache(key, data);
-      return data;
-    },
-    initialData: () => readCache<T>(key)?.data,
-    initialDataUpdatedAt: () => readCache<T>(key)?.at,
-    staleTime: STALE_MS,
-    refetchOnWindowFocus: false,
-    retry: 1,
-  });
-}
-
 /* ═══════════════════════════════════════════════════════════
-   HOOKS — one independent query per section, so each section
-   paints the moment its own data arrives.
+   QUERY DEFINITIONS (shared by the hooks and the prefetcher)
 ═══════════════════════════════════════════════════════════ */
-export function useHomeHero() {
-  return useHomeQuery<HeroContent | null>("hero", () => getSingleRow<HeroContent>("hero_content"));
-}
+const fetchPartners = (scope: "home" | "all") =>
+  fetchPublicRows<Partner>("partners", {
+    select: "id,name,logo_url,website_url,description,category,show_on_home,sort_order,published",
+    filters: { published: true, ...(scope === "home" ? { show_on_home: true } : {}) },
+    order: [{ column: "sort_order" }],
+  });
 
-export function useHomeSettings() {
-  return useHomeQuery<SiteSettings | null>("settings", async () => {
+const FETCHERS: Record<string, () => Promise<unknown>> = {
+  hero: () => getSingleRow<HeroContent>("hero_content"),
+  settings: async () => {
     const row = await getSingleRow<Record<string, any>>("site_settings");
     return row ? normalizeSettings(row) : null;
-  });
-}
-
-export function useHomePairs() {
-  return useHomeQuery<HeroPair[]>("pairs", () =>
-    listRows<HeroPair>("hero_pairs", { published: true, order: "sort_order" })
-  );
-}
-
-export function useHomeCarousel() {
-  return useHomeQuery<CarouselImage[]>("carousel", () =>
-    listRows<CarouselImage>("carousel_images", { select: ["id,url,alt_text,sort_order"], order: "sort_order" })
-  );
-}
-
-/** scope "home" → Trusted-By strip; scope "all" → future /partners page. */
-export function useHomePartners(scope: "home" | "all" = "home") {
-  return useHomeQuery<Partner[]>(`partners-${scope}`, async () => {
-    return fetchPublicRows<Partner>("partners", {
-      select: "id,name,logo_url,website_url,description,category,show_on_home,sort_order,published",
-      filters: { published: true, ...(scope === "home" ? { show_on_home: true } : {}) },
-      order: [{ column: "sort_order" }],
-    });
-  });
-}
-
-export function useHomeServices() {
-  return useHomeQuery<ServicePreview[]>("services", () =>
-    listRows<ServicePreview>("services", { published: true, order: "sort_order", limit: 3, tolerant: true })
-  );
-}
-
-export function useHomeProcess() {
-  return useHomeQuery<ProcessStep[]>("process", () =>
-    listRows<ProcessStep>("process_steps", { published: true, order: "sort_order" })
-  );
-}
-
-export function useHomeSectors() {
-  return useHomeQuery<Sector[]>("sectors", () =>
-    listRows<Sector>("sectors", { published: true, order: "sort_order" })
-  );
-}
-
-export function useHomeReasons() {
-  return useHomeQuery<Reason[]>("reasons", () =>
-    listRows<Reason>("reasons", { published: true, order: "sort_order" })
-  );
-}
-
-export function useHomeInsights() {
-  return useHomeQuery<InsightPreview[]>("insights", () =>
+  },
+  pairs: () => listRows<HeroPair>("hero_pairs", { published: true, order: "sort_order" }),
+  carousel: () =>
+    listRows<CarouselImage>("carousel_images", { select: ["id,url,alt_text,sort_order"], order: "sort_order" }),
+  "partners-home": () => fetchPartners("home"),
+  services: () =>
+    listRows<ServicePreview>("services", { published: true, order: "sort_order", limit: 3, tolerant: true }),
+  process: () => listRows<ProcessStep>("process_steps", { published: true, order: "sort_order" }),
+  sectors: () => listRows<Sector>("sectors", { published: true, order: "sort_order" }),
+  reasons: () => listRows<Reason>("reasons", { published: true, order: "sort_order" }),
+  insights: () =>
     listRows<InsightPreview>("insights", {
       select: ["id,slug,title,excerpt,category,read_time,created_at", "*"],
       published: true,
@@ -423,6 +403,85 @@ export function useHomeInsights() {
       ascending: false,
       limit: 3,
       tolerant: true,
-    })
-  );
+    }),
+};
+
+function homeQueryOptions<T>(key: string, fn: () => Promise<T>) {
+  return {
+    queryKey: ["home", key] as const,
+    queryFn: async () => {
+      const data = await fn();
+      writeCache(key, data);
+      return data;
+    },
+    staleTime: STALE_MS,
+    gcTime: GC_MS,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  };
+}
+
+function useHomeQuery<T>(key: string, fn: () => Promise<T>) {
+  return useQuery<T>({
+    ...homeQueryOptions<T>(key, fn),
+    initialData: () => readCache<T>(key)?.data,
+    initialDataUpdatedAt: () => readCache<T>(key)?.at,
+  });
+}
+
+/**
+ * Starts every homepage request immediately, in parallel, while the Index page
+ * code is still downloading. Call once from App.tsx when the visitor lands on "/".
+ */
+export function prefetchHomeContent(queryClient: QueryClient) {
+  for (const key of Object.keys(FETCHERS)) {
+    const cached = readCache<unknown>(key);
+    if (cached) queryClient.setQueryData(["home", key], cached.data, { updatedAt: cached.at });
+    void queryClient.prefetchQuery(homeQueryOptions(key, FETCHERS[key]));
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HOOKS — one independent query per section, so each section
+   paints the moment its own data arrives.
+═══════════════════════════════════════════════════════════ */
+export function useHomeHero() {
+  return useHomeQuery<HeroContent | null>("hero", FETCHERS.hero as () => Promise<HeroContent | null>);
+}
+
+export function useHomeSettings() {
+  return useHomeQuery<SiteSettings | null>("settings", FETCHERS.settings as () => Promise<SiteSettings | null>);
+}
+
+export function useHomePairs() {
+  return useHomeQuery<HeroPair[]>("pairs", FETCHERS.pairs as () => Promise<HeroPair[]>);
+}
+
+export function useHomeCarousel() {
+  return useHomeQuery<CarouselImage[]>("carousel", FETCHERS.carousel as () => Promise<CarouselImage[]>);
+}
+
+/** scope "home" → Trusted-By strip; scope "all" → future /partners page. */
+export function useHomePartners(scope: "home" | "all" = "home") {
+  return useHomeQuery<Partner[]>(`partners-${scope}`, () => fetchPartners(scope));
+}
+
+export function useHomeServices() {
+  return useHomeQuery<ServicePreview[]>("services", FETCHERS.services as () => Promise<ServicePreview[]>);
+}
+
+export function useHomeProcess() {
+  return useHomeQuery<ProcessStep[]>("process", FETCHERS.process as () => Promise<ProcessStep[]>);
+}
+
+export function useHomeSectors() {
+  return useHomeQuery<Sector[]>("sectors", FETCHERS.sectors as () => Promise<Sector[]>);
+}
+
+export function useHomeReasons() {
+  return useHomeQuery<Reason[]>("reasons", FETCHERS.reasons as () => Promise<Reason[]>);
+}
+
+export function useHomeInsights() {
+  return useHomeQuery<InsightPreview[]>("insights", FETCHERS.insights as () => Promise<InsightPreview[]>);
 }

@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { BrowserRouter, Route, Routes, Navigate, Outlet } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 // SEO
 import SEO from "@/components/SEO";
@@ -15,6 +15,9 @@ import Footer from "@/components/Footer";
 import BackToTop from "@/components/BackToTop";
 import ScrollToTop from "@/components/ScrollToTop";
 import CookieConsent from "@/components/CookieConsent";
+
+// Speed: starts the homepage data requests before the page code has finished loading
+import { prefetchHomeContent } from "@/lib/homeContent";
 
 const FloatingWidgets = lazy(() => import("@/components/FloatingWidgets"));
 const PopupManager = lazy(() => import("@/components/popups/PopupManager"));
@@ -67,7 +70,138 @@ const WebsiteReviewRequestPage = lazy(() =>
   import("./pages/ClientDocuments").then((module) => ({ default: module.WebsiteReviewRequestPage })),
 );
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      gcTime: 30 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+// On the home page, start the data requests and the page code download together,
+// instead of waiting for the page code to arrive before asking for data.
+if (typeof window !== "undefined" && window.location.pathname === "/") {
+  prefetchHomeContent(queryClient);
+  void import("./pages/Index");
+}
+
+/**
+ * Shown while a page's code and data load.
+ * Tailwind version of the boot screen in index.html (same look, so the hand-off is seamless).
+ * The `loadbar` keyframes live in index.html.
+ */
+function PageLoader({ leaving = false }: { leaving?: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 overflow-hidden bg-paper px-6 text-center transition-opacity duration-500 dark:bg-[#0B1F1A] ${
+        leaving ? "pointer-events-none opacity-0" : "opacity-100"
+      }`}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#EC5B38]/20 blur-3xl dark:bg-[#EC5B38]/25"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#24B1B1]/25 blur-3xl"
+      />
+
+      <p className="relative font-display text-xs font-medium uppercase tracking-[0.35em] text-forest dark:text-[#FFE2AF]">
+        Loading
+      </p>
+
+      <div
+        aria-hidden="true"
+        className="relative h-1.5 w-56 overflow-hidden rounded-full bg-forest/10 dark:bg-white/10"
+      >
+        <div className="h-full w-2/5 animate-[loadbar_1.4s_ease-in-out_infinite] rounded-full bg-gradient-to-r from-[#EC5B38] via-[#FFB454] to-[#24B1B1] shadow-[0_0_14px_rgba(236,91,56,0.6)] motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-60" />
+      </div>
+
+      <p className="relative font-body text-xs text-ink/60 dark:text-[#FFE2AF]/60">Getting things ready</p>
+    </div>
+  );
+}
+
+/** Set to true once the first page's code has loaded and rendered (see ContentMountedSignal). */
+let firstContentMounted = false;
+
+/** Only mounts after every lazy page inside its Suspense boundary has loaded. */
+function ContentMountedSignal() {
+  useEffect(() => {
+    firstContentMounted = true;
+  }, []);
+  return null;
+}
+
+let fontsReady = typeof document === "undefined" || !document.fonts;
+if (!fontsReady) {
+  void document.fonts.ready.then(() => {
+    fontsReady = true;
+  });
+}
+
+/** Never trap a visitor behind the loader, even if a request hangs. */
+const LOADER_MAX_WAIT_MS = 12000;
+/** Everything must look ready for this long before the loader leaves (avoids flicker between requests). */
+const LOADER_SETTLE_MS = 400;
+
+/**
+ * Keeps the loader on screen until the site is actually usable:
+ * page code rendered, all data requests finished, fonts ready, browser load event fired
+ * and every visible image downloaded. Then it fades out. Runs once, on first load.
+ */
+function AppLoadGate() {
+  const fetching = useIsFetching();
+  const fetchingRef = useRef(fetching);
+  fetchingRef.current = fetching;
+  const [phase, setPhase] = useState<"loading" | "leaving" | "done">("loading");
+
+  useEffect(() => {
+    if (phase !== "loading") return;
+
+    const startedAt = Date.now();
+    let readySince = 0;
+
+    const check = () => {
+      const now = Date.now();
+      const imagesReady = Array.from(document.images).every(
+        (img) => img.complete || img.loading === "lazy",
+      );
+      const ready =
+        firstContentMounted &&
+        fetchingRef.current === 0 &&
+        fontsReady &&
+        document.readyState === "complete" &&
+        imagesReady;
+
+      if (ready) {
+        if (!readySince) readySince = now;
+      } else {
+        readySince = 0;
+      }
+
+      if ((ready && now - readySince >= LOADER_SETTLE_MS) || now - startedAt >= LOADER_MAX_WAIT_MS) {
+        setPhase("leaving");
+      }
+    };
+
+    const id = window.setInterval(check, 100);
+    return () => window.clearInterval(id);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "leaving") return;
+    const timer = window.setTimeout(() => setPhase("done"), 500);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  return phase === "done" ? null : <PageLoader leaving={phase === "leaving"} />;
+}
 
 function DeferredFloatingWidgets() {
   const [ready, setReady] = useState(false);
@@ -181,9 +315,7 @@ function ProtectedAdminRoute() {
     return (
       <>
         <NoIndex />
-        <div className="min-h-screen flex items-center justify-center bg-[#FBF9F5] font-display text-[#007979] text-sm tracking-widest uppercase">
-          VERIFYING PORTAL ACCESS PRIVILEGES...
-        </div>
+        <PageLoader />
       </>
     );
   }
@@ -231,8 +363,9 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <BrowserRouter>
+          <AppLoadGate />
           <ScrollToTop />
-          <Suspense fallback={<div className="min-h-screen bg-paper dark:bg-[#0F0F0C]" aria-busy="true" />}>
+          <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Protected Administrative CMS Routes (no Navbar/Footer) */}
               <Route path="/admin" element={<ProtectedAdminRoute />}>
@@ -342,6 +475,7 @@ const App = () => (
                 }
               />
             </Routes>
+            <ContentMountedSignal />
           </Suspense>
         </BrowserRouter>
       </TooltipProvider>
