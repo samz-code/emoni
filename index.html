@@ -94,8 +94,9 @@
 
     /*
       Boot loader. Plain CSS because it must paint before the JavaScript bundle (and Tailwind) loads.
-      React's <PageLoader /> in App.tsx is the same design written with Tailwind classes,
-      so the hand-off is seamless. The `loadbar` keyframes below are also used by PageLoader.
+      React's <PageLoader /> in App.tsx is the same design written with Tailwind classes
+      (ember LoaderPinwheel, animate-spin, "Loading…"), so the hand-off is seamless.
+      The SVG below is the lucide "loader-pinwheel" icon, 36px, ember (#EC5B38).
     */
     .app-loader {
       position: fixed;
@@ -105,68 +106,33 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
       padding: 24px;
       text-align: center;
       overflow: hidden;
       background: #FBF9F5;
       color: #173D33;
-      font-family: "Oswald", system-ui, sans-serif;
     }
-    .app-loader .al-blob {
-      position: absolute;
-      width: 288px;
-      height: 288px;
-      border-radius: 50%;
-      filter: blur(64px);
-      pointer-events: none;
-    }
-    .app-loader .al-blob-a { top: -96px; left: -96px; background: rgba(236, 91, 56, 0.20); }
-    .app-loader .al-blob-b { bottom: -96px; right: -96px; background: rgba(36, 177, 177, 0.25); }
-    .app-loader .al-title {
-      position: relative;
-      margin: 0;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.35em;
-      text-transform: uppercase;
-    }
-    .app-loader .al-bar {
-      position: relative;
-      width: 224px;
-      height: 6px;
-      overflow: hidden;
-      border-radius: 999px;
-      background: rgba(23, 61, 51, 0.10);
-    }
-    .app-loader .al-fill {
-      height: 100%;
-      width: 40%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #EC5B38, #FFB454, #24B1B1);
-      box-shadow: 0 0 14px rgba(236, 91, 56, 0.6);
-      animation: loadbar 1.4s ease-in-out infinite;
+    .app-loader .al-spinner {
+      width: 36px;
+      height: 36px;
+      margin-bottom: 16px;
+      color: #EC5B38;
+      animation: app-spin 1s linear infinite;
     }
     .app-loader .al-note {
-      position: relative;
       margin: 0;
       font-family: "Source Serif 4", Georgia, serif;
-      font-size: 12px;
+      font-size: 14px;
+      line-height: 20px;
       opacity: 0.6;
     }
 
-    @keyframes loadbar {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(250%); }
+    @keyframes app-spin {
+      to { transform: rotate(360deg); }
     }
 
     @media (prefers-color-scheme: dark) {
       .app-loader { background: #0B1F1A; color: #FFE2AF; }
-      .app-loader .al-bar { background: rgba(255, 255, 255, 0.10); }
-      .app-loader .al-blob-a { background: rgba(236, 91, 56, 0.25); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .app-loader .al-fill { animation: none; width: 100%; opacity: 0.6; }
     }
   </style>
 
@@ -480,15 +446,29 @@
   <!--
     Everything inside #root is replaced by React as soon as the app starts,
     so the loading screen disappears on its own.
-    Markup must stay identical to <PageLoader /> in src/App.tsx.
+    Markup must stay visually identical to <PageLoader /> in src/App.tsx.
   -->
   <div id="root">
     <div id="boot-loader" class="app-loader" role="status" aria-live="polite">
-      <span class="al-blob al-blob-a" aria-hidden="true"></span>
-      <span class="al-blob al-blob-b" aria-hidden="true"></span>
-      <p class="al-title">Loading</p>
-      <div class="al-bar" aria-hidden="true"><div class="al-fill"></div></div>
-      <p class="al-note">Getting things ready</p>
+      <svg
+        class="al-spinner"
+        xmlns="http://www.w3.org/2000/svg"
+        width="36"
+        height="36"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M22 12a1 1 0 0 1-10 0 1 1 0 0 0-10 0" />
+        <path d="M7 20.7a1 1 0 1 1 5-8.7 1 1 0 1 0 5-8.6" />
+        <path d="M7 3.3a1 1 0 1 1 5 8.6 1 1 0 1 0 5 8.6" />
+        <circle cx="12" cy="12" r="10" />
+      </svg>
+      <p class="al-note">Loading…</p>
     </div>
   </div>
 

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react
 import type { Session } from "@supabase/supabase-js";
 import { BrowserRouter, Route, Routes, Navigate, Outlet } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { LoaderPinwheel } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
@@ -90,39 +91,20 @@ if (typeof window !== "undefined" && window.location.pathname === "/") {
 
 /**
  * Shown while a page's code and data load.
+ * Same spinner as the page-level loaders (e.g. CourseDetail): ember LoaderPinwheel, no gradient.
  * Tailwind version of the boot screen in index.html (same look, so the hand-off is seamless).
- * The `loadbar` keyframes live in index.html.
  */
 function PageLoader({ leaving = false }: { leaving?: boolean }) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 overflow-hidden bg-paper px-6 text-center transition-opacity duration-500 dark:bg-[#0B1F1A] ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-paper px-6 text-center transition-opacity duration-500 dark:bg-[#0B1F1A] ${
         leaving ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#EC5B38]/20 blur-3xl dark:bg-[#EC5B38]/25"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#24B1B1]/25 blur-3xl"
-      />
-
-      <p className="relative font-display text-xs font-medium uppercase tracking-[0.35em] text-forest dark:text-[#FFE2AF]">
-        Loading
-      </p>
-
-      <div
-        aria-hidden="true"
-        className="relative h-1.5 w-56 overflow-hidden rounded-full bg-forest/10 dark:bg-white/10"
-      >
-        <div className="h-full w-2/5 animate-[loadbar_1.4s_ease-in-out_infinite] rounded-full bg-gradient-to-r from-[#EC5B38] via-[#FFB454] to-[#24B1B1] shadow-[0_0_14px_rgba(236,91,56,0.6)] motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-60" />
-      </div>
-
-      <p className="relative font-body text-xs text-ink/60 dark:text-[#FFE2AF]/60">Getting things ready</p>
+      <LoaderPinwheel size={36} className="mb-4 animate-spin text-ember" aria-hidden="true" />
+      <p className="font-body text-sm text-ink/60 dark:text-[#FFE2AF]/60">Loading…</p>
     </div>
   );
 }
