@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FaWhatsapp } from "react-icons/fa";
-import { ArrowRight, Check, Clock, FileSignature } from "lucide-react";
+import { Hourglass, MoveRight, Sprout, Stamp } from "lucide-react";
 import { quotePrice, type Offer } from "@/lib/servicePricing";
 
 export interface Service {
@@ -28,7 +29,7 @@ export interface Service {
 }
 
 const WHATSAPP_NUMBER = "254727492545";
-const MAX_DELIVERABLES = 4;
+const MAX_DELIVERABLES = 3;
 
 const buildWhatsAppLink = (serviceName: string) => {
   const message = `Hi Samuel, I'd like to book the ${serviceName} service.`;
@@ -46,16 +47,18 @@ const initialsOf = (name: string) =>
     .map((w) => w.charAt(0).toUpperCase())
     .join("");
 
+// Flat dotted pattern (inline SVG, no gradient).
+const DOT_PATTERN = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='3' cy='3' r='1.5' fill='white' fill-opacity='0.12'/></svg>"
+)}")`;
+
 const BannerFallback = ({ name }: { name: string }) => (
   <div
     className="absolute inset-0 flex items-center justify-center bg-forest"
-    style={{
-      backgroundImage:
-        "repeating-linear-gradient(135deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 14px)",
-    }}
+    style={{ backgroundImage: DOT_PATTERN }}
     aria-hidden="true"
   >
-    <span className="font-display text-6xl tracking-wide text-cream/80">{initialsOf(name)}</span>
+    <span className="font-display text-5xl tracking-wide text-cream/80">{initialsOf(name)}</span>
   </div>
 );
 
@@ -99,6 +102,8 @@ const PriceTag = ({
 );
 
 const ServiceCard = ({ service, offer }: { service: Service; offer?: Offer | null }) => {
+  const [failedBanner, setFailedBanner] = useState<string | null>(null);
+  const banner = (service.banner_url || "").trim();
   const deliverablesList = Array.isArray(service.deliverables) ? service.deliverables : [];
   const visibleDeliverables = deliverablesList.slice(0, MAX_DELIVERABLES);
   const extraCount = deliverablesList.length - visibleDeliverables.length;
@@ -109,23 +114,25 @@ const ServiceCard = ({ service, offer }: { service: Service; offer?: Offer | nul
       ? null
       : Number(service.starting_price);
   const priceQuote =
-    startingPrice !== null && Number.isFinite(startingPrice) ? quotePrice(startingPrice, offer) : null;
+    startingPrice !== null && Number.isFinite(startingPrice) && startingPrice > 0
+      ? quotePrice(startingPrice, offer) : null;
   const hasOffer = !!priceQuote && priceQuote.savings > 0;
 
   return (
     <article
       id={service.id}
-      className="group bg-snow border border-border rounded-2xl overflow-hidden scroll-mt-24 w-full max-w-[736px] mx-auto h-full flex flex-col transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group bg-snow border border-border rounded-2xl overflow-hidden scroll-mt-24 w-full max-w-[560px] mx-auto h-full flex flex-col transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      {/* Banner: 736 x 420 */}
+      {/* Banner: fixed, compact height */}
       <Link
         to={`/what-i-do/${service.id}`}
         aria-label={`View details for ${service.name}`}
-        className="relative block aspect-[736/420] overflow-hidden bg-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ember"
+        className="relative block h-44 shrink-0 overflow-hidden sm:h-48 lg:h-52 bg-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ember"
       >
-        {service.banner_url ? (
+        {banner && failedBanner !== banner ? (
           <img
-            src={service.banner_url}
+            src={banner}
+            onError={() => setFailedBanner(banner)}
             alt={`${service.name} service in Nairobi, Kenya`}
             loading="lazy"
             decoding="async"
@@ -147,10 +154,10 @@ const ServiceCard = ({ service, offer }: { service: Service; offer?: Offer | nul
       </Link>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-6 sm:p-8">
+      <div className="flex flex-1 flex-col p-5">
         {/* Title + price tag in the white space */}
-        <div className="flex items-start justify-between gap-4">
-          <h3 className="font-display text-[24px] sm:text-[28px] text-ink leading-snug">{service.name}</h3>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 break-words font-display text-xl leading-snug text-ink sm:text-[22px]">{service.name}</h3>
           <PriceTag
             original={priceQuote?.original ?? null}
             price={priceQuote ? priceQuote.discounted : null}
@@ -161,39 +168,37 @@ const ServiceCard = ({ service, offer }: { service: Service; offer?: Offer | nul
         </div>
 
         {service.timeline && (
-          <p className="mt-2 inline-flex items-center gap-1.5 font-body text-sm text-[#6B6B6B]">
-            <Clock size={14} aria-hidden="true" /> {service.timeline}
+          <p className="mt-1.5 inline-flex items-center gap-1.5 font-body text-sm text-[#6B6B6B]">
+            <Hourglass size={14} aria-hidden="true" /> {service.timeline}
           </p>
         )}
 
         {summary && (
-          <p className="mt-3 line-clamp-3 font-body text-base leading-relaxed text-[#4A4A4A]">{summary}</p>
+          <p className="mt-2 line-clamp-2 font-body text-[15px] leading-relaxed text-[#4A4A4A]">{summary}</p>
         )}
 
         {visibleDeliverables.length > 0 && (
-          <ul className="mt-5 flex-1 space-y-2">
+          <ul className="mt-3 space-y-1.5">
             {visibleDeliverables.map((d, index) => (
-              <li key={index} className="flex items-start gap-3 font-body text-[15px] text-ink">
-                <span
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-forest/10 text-forest"
-                  aria-hidden="true"
-                >
-                  <Check size={12} strokeWidth={3} />
-                </span>
+              <li key={index} className="flex items-start gap-2.5 font-body text-sm text-ink">
+                <Sprout size={16} className="mt-0.5 shrink-0 text-ember" aria-hidden="true" />
                 <span className="line-clamp-1">{d}</span>
               </li>
             ))}
             {extraCount > 0 && (
-              <li className="pl-8 font-body text-sm text-[#9A9A9A]">+{extraCount} more included</li>
+              <li className="pl-[26px] font-body text-sm text-[#9A9A9A]">+{extraCount} more included</li>
             )}
           </ul>
         )}
 
+        {/* Pushes the outcome to the bottom so cards in a row line up */}
+        <div className="flex-1" aria-hidden="true" />
+
         {/* Outcome: one calm line, not an overlay */}
         {service.outcome && (
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-cream/60 px-4 py-3">
-            <ArrowRight size={16} className="mt-0.5 shrink-0 text-ember" aria-hidden="true" />
-            <p className="line-clamp-2 font-body text-sm leading-snug text-ink">
+          <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-cream/60 px-3 py-2">
+            <MoveRight size={16} className="mt-0.5 shrink-0 text-ember" aria-hidden="true" />
+            <p className="line-clamp-1 font-body text-sm leading-snug text-ink">
               <span className="font-bold">You get: </span>
               {service.outcome}
             </p>
@@ -208,12 +213,12 @@ const ServiceCard = ({ service, offer }: { service: Service; offer?: Offer | nul
       </div>
 
       {/* Actions */}
-      <div className="p-6 pt-5 sm:px-8 sm:pb-7">
+      <div className="px-5 pb-4 pt-4">
         <div className="flex items-stretch gap-3">
           <Link
             to={`/what-i-do/${service.id}`}
             aria-label={`View details for ${service.name}`}
-            className="flex-1 inline-flex min-h-12 items-center justify-center rounded-xl border border-forest px-4 font-body text-sm font-semibold text-forest transition-colors hover:bg-forest hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+            className="flex-1 inline-flex min-h-11 items-center justify-center rounded-xl border border-forest px-4 font-body text-sm font-semibold text-forest transition-colors hover:bg-forest hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
           >
             View details
           </Link>
@@ -223,7 +228,7 @@ const ServiceCard = ({ service, offer }: { service: Service; offer?: Offer | nul
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Book ${service.name} on WhatsApp`}
-            className="flex-1 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 font-body text-sm font-bold text-white transition-colors hover:bg-[#1FB855] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1FB855]"
+            className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 font-body text-sm font-bold text-white transition-colors hover:bg-[#1FB855] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1FB855]"
           >
             <FaWhatsapp size={17} aria-hidden="true" />
             <span>Book now</span>
@@ -233,11 +238,11 @@ const ServiceCard = ({ service, offer }: { service: Service; offer?: Offer | nul
         <Link
           to="/contract"
           aria-label={`Sign the service agreement for ${service.name}`}
-          className="mt-4 inline-flex items-center gap-2 font-body text-sm font-semibold text-forest underline-offset-4 hover:text-ember hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+          className="mt-3 flex items-center justify-center gap-2 font-body text-sm font-semibold text-forest underline-offset-4 hover:text-ember hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
         >
-          <FileSignature size={16} aria-hidden="true" />
-          Ready to start? Sign the service agreement
-          <ArrowRight size={14} aria-hidden="true" />
+          <Stamp size={16} aria-hidden="true" />
+          Sign the service agreement
+          <MoveRight size={14} aria-hidden="true" />
         </Link>
       </div>
     </article>

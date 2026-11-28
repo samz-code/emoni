@@ -25,7 +25,7 @@ export interface Course {
 }
 
 const WHATSAPP_NUMBER = "254727492545";
-const MAX_HIGHLIGHTS = 5;
+const MAX_HIGHLIGHTS = 3;
 
 // Flat dotted pattern (inline SVG, no gradient).
 const DOT_PATTERN = `url("data:image/svg+xml,${encodeURIComponent(
@@ -120,9 +120,9 @@ const CourseCard = ({ course, offer }: { course: Course; offer?: Offer | null })
   );
 
   return (
-    <article className="group bg-snow border border-border rounded-2xl overflow-hidden w-full max-w-[736px] mx-auto h-full flex flex-col lg:min-h-[900px] transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      {/* Banner: 736 x 420 */}
-      <div className="relative aspect-[736/420] overflow-hidden bg-forest">
+    <article className="group bg-snow border border-border rounded-2xl overflow-hidden w-full max-w-[560px] mx-auto h-full flex flex-col transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      {/* Banner: fixed, compact height */}
+      <div className="relative h-44 sm:h-48 lg:h-52 shrink-0 overflow-hidden bg-forest">
         {detailsHref ? (
           <Link to={detailsHref} tabIndex={-1} aria-hidden="true" className="block h-full w-full">
             {bannerInner}
@@ -143,23 +143,23 @@ const CourseCard = ({ course, offer }: { course: Course; offer?: Offer | null })
       </div>
 
       {/* Body */}
-      <div className="flex flex-col flex-1 p-6 sm:p-8">
-        <h3 className="font-display text-[24px] sm:text-[28px] text-ink leading-snug">{course?.name}</h3>
+      <div className="flex flex-col flex-1 p-5">
+        <h3 className="font-display text-xl sm:text-[22px] text-ink leading-snug">{course?.name}</h3>
 
         {meta.length > 0 && (
-          <p className="font-body text-sm text-[#6B6B6B] mt-2">{meta.join("  ·  ")}</p>
+          <p className="font-body text-sm text-[#6B6B6B] mt-1.5">{meta.join("  ·  ")}</p>
         )}
 
-        <p className="font-body text-base text-[#4A4A4A] leading-relaxed mt-4 line-clamp-4">
+        <p className="font-body text-[15px] text-[#4A4A4A] leading-relaxed mt-3 line-clamp-3">
           {course?.description}
         </p>
 
         {visibleHighlights.length > 0 && (
-          <ul className="mt-5 space-y-2 flex-1 font-body text-[15px] text-ink">
+          <ul className="mt-3 space-y-1.5 font-body text-sm text-ink">
             {visibleHighlights.map((highlight, idx) => (
               <li key={idx} className="flex items-start gap-3">
-                <span className="mt-[9px] h-1.5 w-1.5 flex-shrink-0 rounded-full bg-ember" aria-hidden="true" />
-                <span className="line-clamp-2">{highlight}</span>
+                <span className="mt-[7px] h-1.5 w-1.5 flex-shrink-0 rounded-full bg-ember" aria-hidden="true" />
+                <span className="line-clamp-1">{highlight}</span>
               </li>
             ))}
             {extraCount > 0 && (
@@ -168,20 +168,23 @@ const CourseCard = ({ course, offer }: { course: Course; offer?: Offer | null })
           </ul>
         )}
 
+        {/* Pushes price and actions to the bottom so cards in a row line up */}
+        <div className="flex-1" aria-hidden="true" />
+
         {priceLabel && (
-          <div className="mt-5">
+          <div className="mt-4">
             {priceQuote?.savings ? <p className="font-body text-sm text-ink/45 line-through">{formatPrice(priceQuote.original, "USD")}</p> : null}
-            <p className="font-display text-3xl text-ember font-bold">{priceLabel}</p>
+            <p className="font-display text-2xl text-ember font-bold">{priceLabel}</p>
           </div>
         )}
 
         {/* Actions: always one row */}
-        <div className="mt-5 pt-5 border-t border-border flex items-stretch gap-3">
+        <div className="mt-4 pt-4 border-t border-border flex items-stretch gap-3">
           {detailsHref && (
             <Link
               to={detailsHref}
               aria-label={`View details for ${course.name}`}
-              className="flex-1 inline-flex min-h-12 items-center justify-center rounded-xl border border-forest px-4 font-body text-sm font-semibold text-forest transition-colors hover:bg-forest hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+              className="flex-1 inline-flex min-h-11 items-center justify-center rounded-xl border border-forest px-4 font-body text-sm font-semibold text-forest transition-colors hover:bg-forest hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
             >
               View details
             </Link>
@@ -192,7 +195,7 @@ const CourseCard = ({ course, offer }: { course: Course; offer?: Offer | null })
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${activeCtaText} on WhatsApp`}
-            className={`flex-1 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-body text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember ${activeCtaStyle}`}
+            className={`flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-body text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember ${activeCtaStyle}`}
           >
             <FaWhatsapp size={17} aria-hidden="true" />
             <span>{activeCtaText}</span>

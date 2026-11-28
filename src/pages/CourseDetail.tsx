@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Backpack, Cast, Compass, Flag, Hammer, Hourglass, LoaderPinwheel,
-  MessagesSquare, Mountain, MoveRight, MoveUpRight, Package, Route, Shapes, Sprout, Stamp, Sunrise,
+  MessagesSquare, Mountain, MoveRight, MoveUpRight, Package, PencilRuler, Route, Shapes, Sprout, Stamp,
+  Sunrise,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import SEO, { SITE_URL } from "@/components/SEO";
@@ -64,6 +65,13 @@ const STATUS: Record<string, { label: string; cta: string; dot: string; availabi
     dot: "bg-sky-400",
     availability: "https://schema.org/PreOrder",
   },
+};
+
+/** Course icon from the admin value. Sparkle and wand icons are always swapped out. */
+const courseIcon = (name?: string | null) => {
+  const resolved = resolveIcon(name);
+  const label = `${name ?? ""} ${(resolved as { displayName?: string }).displayName ?? ""}`;
+  return /sparkle|wand|✨/i.test(label) ? PencilRuler : resolved;
 };
 
 // "Week 1: Title. Rest of text" -> bold label + normal text
@@ -236,6 +244,7 @@ const readFaqs = (value: unknown): FaqItem[] =>
 const CourseDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: offers = [], error: offersError } = useOffers();
+  const [failedBanner, setFailedBanner] = useState<string | null>(null);
 
   useEffect(() => {
     if (offersError) console.error("Could not load course offers:", offersError);
@@ -319,7 +328,7 @@ const CourseDetail = () => {
 
   // ---- Derived content (all editable from the admin panel) ----
   const status = STATUS[course.status || "enrolling"] ?? STATUS.enrolling;
-  const Icon = resolveIcon(course.icon);
+  const Icon = courseIcon(course.icon);
   const highlights = asList(course.highlights);
   const tools = asList(course.tools);
   const requirements = asList(course.requirements);
@@ -335,6 +344,7 @@ const CourseDetail = () => {
   const description = (course.description || "").trim();
   const longDescription = (course.long_description || "").trim();
   const banner = (course.banner_url || "").trim();
+  const showBanner = banner !== "" && failedBanner !== banner;
   const path = `/courses/${course.id}`;
   const url = `${SITE_URL}${path}`;
   const contactHref = `/contact?course=${encodeURIComponent(course.id)}`;
@@ -344,7 +354,6 @@ const CourseDetail = () => {
     course.level && { icon: Mountain, label: "Level", value: course.level },
     course.format && { icon: Cast, label: "Format", value: course.format },
     course.start_date && { icon: Sunrise, label: "Next start", value: course.start_date },
-    course.audience && { icon: Compass, label: "Who it's for", value: course.audience },
     projectCount > 0 && {
       icon: Shapes,
       label: "Practice",
@@ -458,10 +467,14 @@ const CourseDetail = () => {
       <main className="bg-paper">
         {/* ============ HERO ============ */}
         <section className="patterned-surface relative overflow-hidden bg-forest text-cream">
-          <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-8 sm:px-6 sm:pb-20 lg:px-8">
+          <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-5 sm:px-6 lg:px-8 lg:pb-10">
             <Breadcrumbs items={crumbs} dark />
 
-            <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-14">
+            <div
+              className={`mt-6 grid gap-6 lg:items-center lg:gap-10 ${
+                showBanner ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]" : ""
+              }`}
+            >
               <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -480,245 +493,257 @@ const CourseDetail = () => {
                   </span>
                 </div>
 
-                <h1 className="mt-5 break-words font-display text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
+                <h1 className="mt-4 break-words font-display text-3xl leading-[1.1] sm:text-4xl lg:text-[44px]">
                   {course.name}
                 </h1>
 
                 {description && (
-                  <p className="mt-6 max-w-2xl whitespace-pre-line break-words font-body text-base leading-relaxed text-cream/80 sm:text-lg">
+                  <p className="mt-4 max-w-2xl whitespace-pre-line break-words font-body text-base leading-relaxed text-cream/80">
                     {description}
                   </p>
                 )}
 
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   <Link
                     to={contactHref}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-olive px-6 py-3 font-body text-sm font-semibold text-ink transition-colors hover:bg-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-olive px-6 py-2.5 font-body text-sm font-semibold text-ink transition-colors hover:bg-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
                   >
                     {status.cta} <MoveUpRight size={16} aria-hidden="true" />
                   </Link>
                   <Link
                     to="/contact"
-                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-cream/40 px-6 py-3 font-body text-sm font-semibold text-cream transition-colors hover:bg-cream/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-cream/40 px-6 py-2.5 font-body text-sm font-semibold text-cream transition-colors hover:bg-cream/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
                   >
                     Ask a question
                   </Link>
                 </div>
               </motion.div>
 
-              {/* At a glance */}
-              <motion.aside
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.1 }}
-                aria-label="Course summary"
-                className="rounded-2xl border border-cream/15 bg-cream/5 p-6 backdrop-blur-sm"
-              >
-                <div className="flex items-center gap-4">
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-ember text-cream">
-                    <Icon size={26} aria-hidden="true" />
-                  </span>
-                  <PriceTag
-                    original={priceQuote?.savings ? formatPrice(priceQuote.original, "USD") : null}
-                    price={priceLabel}
-                    text="On request"
-                  />
-                </div>
-
-                {priceQuote?.savings ? (
-                  <p className="mt-4 font-body text-sm font-semibold text-olive">
-                    {appliedOffer?.title || `${appliedOffer?.discount_value}% offer`}
-                  </p>
-                ) : null}
-
-                {facts.length > 0 && (
-                  <dl className="mt-6 space-y-4 border-t border-cream/15 pt-6">
-                    {facts.map(({ icon: FactIcon, label, value }) => (
-                      <div key={label} className="flex items-start gap-3">
-                        <FactIcon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-olive" />
-                        <div className="min-w-0">
-                          <dt className="font-body text-xs uppercase tracking-wider text-cream/55">{label}</dt>
-                          <dd className="mt-0.5 break-words font-body text-sm font-semibold">{value}</dd>
-                        </div>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </motion.aside>
+              {showBanner && (
+                <motion.img
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.1 }}
+                  src={banner}
+                  alt={course.name}
+                  decoding="async"
+                  onError={() => setFailedBanner(banner)}
+                  className="aspect-[16/9] w-full rounded-2xl border border-cream/15 object-cover lg:max-h-[270px]"
+                />
+              )}
             </div>
           </div>
         </section>
 
         {/* ============ BODY ============ */}
-        <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          {banner && (
-            <img
-              src={banner}
-              alt={course.name}
-              loading="lazy"
-              className="aspect-[16/9] w-full rounded-2xl border border-border object-cover"
-            />
-          )}
-
-          {hasText(longDescription) && (
-            <section aria-labelledby="course-about">
-              <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-ember">About this course</p>
-              <h2 id="course-about" className="mt-2 font-display text-2xl text-ink sm:text-3xl">
-                What the course covers
-              </h2>
-              <div className="mt-6 max-w-3xl space-y-5">
-                <RichParagraphs text={longDescription} />
+        <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+            {/* Summary: first on mobile, sticky right column on desktop */}
+            <aside
+              aria-label="Course summary"
+              className="rounded-2xl border border-border bg-snow p-5 lg:sticky lg:top-24 lg:order-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+            >
+              <div className="flex items-center gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest text-cream">
+                  <Icon size={22} aria-hidden="true" />
+                </span>
+                <PriceTag
+                  original={priceQuote?.savings ? formatPrice(priceQuote.original, "USD") : null}
+                  price={priceNumber > 0 ? priceLabel : null}
+                  text="On request"
+                />
               </div>
-            </section>
-          )}
 
-          {highlights.length > 0 && (
-            <section aria-labelledby="course-highlights">
-              <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-ember">What you get</p>
-              <h2 id="course-highlights" className="mt-2 font-display text-2xl text-ink sm:text-3xl">
-                Everything included in this course
-              </h2>
-              <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-                {highlights.map((item, index) => (
-                  <li
-                    key={`${item}-${index}`}
-                    className="flex gap-3 rounded-xl border border-border bg-snow p-4 font-body text-sm text-ink/85 sm:text-base"
-                  >
-                    <Sprout size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-ember" />
-                    <span className="min-w-0 break-words">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+              {priceQuote?.savings ? (
+                <p className="mt-3 font-body text-sm font-semibold text-ember">
+                  {appliedOffer?.title || `${appliedOffer?.discount_value}% offer`}
+                </p>
+              ) : null}
 
-          {modules.length > 0 && (
-            <section aria-labelledby="course-curriculum">
-              <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-ember">Curriculum</p>
-              <h2 id="course-curriculum" className="mt-2 flex items-center gap-3 font-display text-2xl text-ink sm:text-3xl">
-                <Route size={26} aria-hidden="true" className="text-ember" />
-                {modules.length} module{modules.length === 1 ? "" : "s"}, step by step
-              </h2>
-              <ol className="mt-6 space-y-4">
-                {modules.map((module, index) => (
-                  <li
-                    key={`${module.title}-${index}`}
-                    className="flex gap-4 rounded-2xl border border-border bg-snow p-5 sm:p-6"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest font-display text-lg text-cream">
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="break-words font-display text-lg text-ink sm:text-xl">{module.title}</h3>
-                      {module.description && <ModuleLines text={module.description} />}
+              {facts.length > 0 && (
+                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4">
+                  {facts.map(({ icon: FactIcon, label, value }) => (
+                    <div key={label} className="flex min-w-0 items-start gap-2.5">
+                      <FactIcon size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-ember" />
+                      <div className="min-w-0">
+                        <dt className="font-body text-[11px] uppercase tracking-wider text-ink/55">{label}</dt>
+                        <dd className="break-words font-body text-sm font-semibold text-ink">{value}</dd>
+                      </div>
                     </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+                  ))}
+                </dl>
+              )}
 
-          {(tools.length > 0 || course.audience) && (
-            <div className="grid gap-6 md:grid-cols-2">
-              {tools.length > 0 && (
-                <section aria-labelledby="course-tools" className="rounded-2xl border border-border bg-snow p-6 sm:p-8">
-                  <h2 id="course-tools" className="flex items-center gap-2 font-display text-xl text-ink">
-                    <Hammer size={20} aria-hidden="true" className="text-ember" /> Tools you will use
+              <Link
+                to={contactHref}
+                className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-forest px-5 font-body text-sm font-semibold text-cream transition-colors hover:bg-ember focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+              >
+                {status.cta} <MoveUpRight size={16} aria-hidden="true" />
+              </Link>
+            </aside>
+
+            <div className="min-w-0 space-y-10 lg:order-1">
+              {hasText(longDescription) && (
+                <section aria-labelledby="course-about">
+                  <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-ember">About this course</p>
+                  <h2 id="course-about" className="mt-2 font-display text-2xl text-ink sm:text-3xl">
+                    What the course covers
                   </h2>
-                  <ul className="mt-5 flex flex-wrap gap-2">
-                    {tools.map((tool, index) => (
+                  <div className="mt-4 space-y-4">
+                    <RichParagraphs text={longDescription} />
+                  </div>
+                </section>
+              )}
+
+              {highlights.length > 0 && (
+                <section aria-labelledby="course-highlights">
+                  <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-ember">What you get</p>
+                  <h2 id="course-highlights" className="mt-2 font-display text-2xl text-ink sm:text-3xl">
+                    Everything included in this course
+                  </h2>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {highlights.map((item, index) => (
                       <li
-                        key={`${tool}-${index}`}
-                        className="rounded-full border border-border bg-paper px-3.5 py-1.5 font-body text-sm text-ink"
+                        key={`${item}-${index}`}
+                        className="flex gap-3 rounded-xl border border-border bg-snow p-4 font-body text-sm text-ink/85 sm:text-base"
                       >
-                        {tool}
+                        <Sprout size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-ember" />
+                        <span className="min-w-0 break-words">{item}</span>
                       </li>
                     ))}
                   </ul>
                 </section>
               )}
 
-              {course.audience && (
-                <section aria-labelledby="course-audience" className="rounded-2xl border border-border bg-snow p-6 sm:p-8">
-                  <h2 id="course-audience" className="flex items-center gap-2 font-display text-xl text-ink">
-                    <Compass size={20} aria-hidden="true" className="text-ember" /> Who it is for
+              {modules.length > 0 && (
+                <section aria-labelledby="course-curriculum">
+                  <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-ember">Curriculum</p>
+                  <h2 id="course-curriculum" className="mt-2 flex items-center gap-3 font-display text-2xl text-ink sm:text-3xl">
+                    <Route size={26} aria-hidden="true" className="text-ember" />
+                    {modules.length} module{modules.length === 1 ? "" : "s"}, step by step
                   </h2>
-                  <p className="mt-5 break-words font-body text-base leading-relaxed text-ink/80">
-                    {course.audience}
-                  </p>
+                  <ol className="mt-4 space-y-3">
+                    {modules.map((module, index) => (
+                      <li
+                        key={`${module.title}-${index}`}
+                        className="flex gap-4 rounded-2xl border border-border bg-snow p-4 sm:p-5"
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest font-display text-lg text-cream">
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="break-words font-display text-lg text-ink sm:text-xl">{module.title}</h3>
+                          {module.description && <ModuleLines text={module.description} />}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
                 </section>
               )}
+
+              {(tools.length > 0 || course.audience) && (
+                <div className="grid gap-6 md:grid-cols-2">
+                  {tools.length > 0 && (
+                    <section aria-labelledby="course-tools" className="rounded-2xl border border-border bg-snow p-5 sm:p-6">
+                      <h2 id="course-tools" className="flex items-center gap-2 font-display text-xl text-ink">
+                        <Hammer size={20} aria-hidden="true" className="text-ember" /> Tools you will use
+                      </h2>
+                      <ul className="mt-5 flex flex-wrap gap-2">
+                        {tools.map((tool, index) => (
+                          <li
+                            key={`${tool}-${index}`}
+                            className="rounded-full border border-border bg-paper px-3.5 py-1.5 font-body text-sm text-ink"
+                          >
+                            {tool}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {course.audience && (
+                    <section aria-labelledby="course-audience" className="rounded-2xl border border-border bg-snow p-5 sm:p-6">
+                      <h2 id="course-audience" className="flex items-center gap-2 font-display text-xl text-ink">
+                        <Compass size={20} aria-hidden="true" className="text-ember" /> Who it is for
+                      </h2>
+                      <p className="mt-5 break-words font-body text-base leading-relaxed text-ink/80">
+                        {course.audience}
+                      </p>
+                    </section>
+                  )}
+                </div>
+              )}
+
+              {requirements.length > 0 && (
+                <section aria-labelledby="course-requirements" className="rounded-2xl border border-border bg-snow p-5 sm:p-6">
+                  <h2 id="course-requirements" className="flex items-center gap-2 font-display text-xl text-ink">
+                    <Backpack size={20} aria-hidden="true" className="text-ember" /> Requirements
+                  </h2>
+                  <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                    {requirements.map((item, index) => (
+                      <li
+                        key={`${item}-${index}`}
+                        className="flex gap-3 font-body text-sm text-ink/85 sm:text-base"
+                      >
+                        <Sprout size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-forest" />
+                        <span className="min-w-0 break-words">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {gallery.length > 0 && (
+                <section aria-labelledby="course-gallery">
+                  <h2 id="course-gallery" className="font-display text-2xl text-ink sm:text-3xl">
+                    Course gallery
+                  </h2>
+                  <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+                    {gallery.map((src, index) => (
+                      <li key={`${src}-${index}`} className="overflow-hidden rounded-xl border border-border bg-snow">
+                        <img
+                          src={src}
+                          alt={`${course.name} preview ${index + 1}`}
+                          loading="lazy"
+                          className="aspect-[4/3] w-full object-cover"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {bonuses.length > 0 && (
+                <section aria-labelledby="course-bonuses" className="patterned-surface rounded-2xl bg-forest p-5 text-cream sm:p-6">
+                  <h2 id="course-bonuses" className="flex items-center gap-3 font-display text-2xl sm:text-3xl">
+                    <Package size={26} aria-hidden="true" className="text-olive" /> Bonuses included
+                  </h2>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {bonuses.map((bonus, index) => (
+                      <li
+                        key={`${bonus}-${index}`}
+                        className="flex gap-3 rounded-xl border border-cream/15 bg-cream/5 p-4 font-body text-sm sm:text-base"
+                      >
+                        <Sprout size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-olive" />
+                        <span className="min-w-0 break-words">{bonus}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <FaqAccordion items={faqs} />
             </div>
-          )}
-
-          {requirements.length > 0 && (
-            <section aria-labelledby="course-requirements" className="rounded-2xl border border-border bg-snow p-6 sm:p-8">
-              <h2 id="course-requirements" className="flex items-center gap-2 font-display text-xl text-ink">
-                <Backpack size={20} aria-hidden="true" className="text-ember" /> Requirements
-              </h2>
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                {requirements.map((item, index) => (
-                  <li
-                    key={`${item}-${index}`}
-                    className="flex gap-3 font-body text-sm text-ink/85 sm:text-base"
-                  >
-                    <Sprout size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-forest" />
-                    <span className="min-w-0 break-words">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {gallery.length > 0 && (
-            <section aria-labelledby="course-gallery">
-              <h2 id="course-gallery" className="font-display text-2xl text-ink sm:text-3xl">
-                Course gallery
-              </h2>
-              <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-                {gallery.map((src, index) => (
-                  <li key={`${src}-${index}`} className="overflow-hidden rounded-xl border border-border bg-snow">
-                    <img
-                      src={src}
-                      alt={`${course.name} preview ${index + 1}`}
-                      loading="lazy"
-                      className="aspect-[4/3] w-full object-cover"
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {bonuses.length > 0 && (
-            <section aria-labelledby="course-bonuses" className="patterned-surface rounded-2xl bg-forest p-6 text-cream sm:p-10">
-              <h2 id="course-bonuses" className="flex items-center gap-3 font-display text-2xl sm:text-3xl">
-                <Package size={26} aria-hidden="true" className="text-olive" /> Bonuses included
-              </h2>
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {bonuses.map((bonus, index) => (
-                  <li
-                    key={`${bonus}-${index}`}
-                    className="flex gap-3 rounded-xl border border-cream/15 bg-cream/5 p-4 font-body text-sm sm:text-base"
-                  >
-                    <Sprout size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-olive" />
-                    <span className="min-w-0 break-words">{bonus}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <FaqAccordion items={faqs} />
+          </div>
 
           {related.length > 0 && (
             <section aria-labelledby="course-related">
               <h2 id="course-related" className="font-display text-2xl text-ink sm:text-3xl">
                 More courses you may like
               </h2>
-              <ul className="mt-6 grid gap-5 md:grid-cols-3">
+              <ul className="mt-4 grid gap-4 md:grid-cols-3">
                 {related.map((item) => {
-                  const RelatedIcon = resolveIcon(item.icon);
+                  const RelatedIcon = courseIcon(item.icon);
                   const relatedNumber = toNumber(item.price);
                   const relatedOffer = applicableOffer(offers, { type: "course", id: item.id, currency: "USD" });
                   const relatedPrice = relatedNumber > 0
@@ -765,7 +790,7 @@ const CourseDetail = () => {
           {/* Final CTA */}
           <section
             aria-labelledby="course-cta"
-            className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-forest px-6 py-10 text-cream sm:flex-row sm:items-center sm:px-10 sm:py-12"
+            className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-forest px-6 py-7 text-cream sm:flex-row sm:items-center sm:px-8"
           >
             <div className="max-w-2xl">
               <p className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-cream/70">
