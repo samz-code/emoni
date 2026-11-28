@@ -8,7 +8,10 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="bingbot" content="index, follow" />
-  <meta name="theme-color" content="#173D33" />
+  <!--
+    theme-color is intentionally NOT set here. A <meta> tag cannot use CSS variables,
+    so it is set at runtime from --paper / --ink in src/main.tsx (syncThemeColor).
+  -->
   <meta name="format-detection" content="telephone=no" />
   <meta name="author" content="Samuel A. Emoni" />
   <meta name="creator" content="Samuel A. Emoni" />
@@ -93,10 +96,12 @@
     }
 
     /*
-      Boot loader. Plain CSS because it must paint before the JavaScript bundle (and Tailwind) loads.
+      Boot loader. Plain CSS because it must paint before the JavaScript bundle loads.
+      No hard-coded colors: everything comes from the CSS variables in src/index.css
+      (--paper, --ink, --ember), so changing the palette there updates the loader too.
       React's <PageLoader /> in App.tsx is the same design written with Tailwind classes
-      (ember LoaderPinwheel, animate-spin, "Loading…"), so the hand-off is seamless.
-      The SVG below is the lucide "loader-pinwheel" icon, 36px, ember (#EC5B38).
+      (bg-paper, text-ink, text-ember), so the hand-off is seamless.
+      The SVG below is the lucide "loader-pinwheel" icon, 36px.
     */
     .app-loader {
       position: fixed;
@@ -109,14 +114,14 @@
       padding: 24px;
       text-align: center;
       overflow: hidden;
-      background: #FBF9F5;
-      color: #173D33;
+      background: hsl(var(--paper));
+      color: hsl(var(--ink));
     }
     .app-loader .al-spinner {
       width: 36px;
       height: 36px;
       margin-bottom: 16px;
-      color: #EC5B38;
+      color: hsl(var(--ember));
       animation: app-spin 1s linear infinite;
     }
     .app-loader .al-note {
@@ -132,7 +137,14 @@
     }
 
     @media (prefers-color-scheme: dark) {
-      .app-loader { background: #0B1F1A; color: #FFE2AF; }
+      .app-loader {
+        background: hsl(var(--ink));
+        color: hsl(var(--paper));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-loader .al-spinner { animation-duration: 3s; }
     }
   </style>
 
