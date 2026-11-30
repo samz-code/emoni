@@ -5,6 +5,8 @@ import { ArrowLeft, Loader2, Clock, Eye, Calendar, Tag } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Insight } from "@/types/insight";
 import SEO, { SITE_URL } from "@/components/SEO";
+import ShareButtons from "@/components/ShareButtons";
+import Comments from "@/components/Comments";
 
 const sanitizeArticleHtml = (html: string) => {
   const doc = new DOMParser().parseFromString(html, "text/html");
@@ -382,6 +384,9 @@ const InsightDetail = () => {
                   })}
                 </div>
               )}
+
+              <ShareButtons url={canonicalUrl} title={insight.title} />
+              <Comments key={insight.slug} slug={insight.slug} />
             </article>
 
             {(hasTags || related.length > 0) && (

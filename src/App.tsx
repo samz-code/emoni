@@ -56,6 +56,7 @@ const ManageOffers = lazy(() => import("./pages/admin/ManageOffers"));
 const ManageIndustries = lazy(() => import("./pages/admin/ManageIndustries"));
 const ManageContracts = lazy(() => import("./pages/admin/ManageContracts"));
 const ManageMarkets = lazy(() => import("./pages/admin/ManageMarkets"));
+const AdminComments = lazy(() => import("./pages/admin/AdminComments"));
 const Industries = lazy(() => import("./pages/Industries"));
 const IndustryDetail = lazy(() => import("./pages/IndustryDetail"));
 const MarketLanding = lazy(() => import("./pages/MarketLanding"));
@@ -366,6 +367,7 @@ const App = () => (
                   <Route path="process-steps" element={<ManageProcessSteps />} />
                   <Route path="ideal-for" element={<ManageIdealFor />} />
                   <Route path="insights" element={<ManageInsights />} />
+                  <Route path="comments" element={<AdminComments />} />
                   <Route path="partners" element={<ManagePartners />} />
                   <Route path="contracts" element={<ManageContracts />} />
                   <Route path="popups" element={<ManagePopups />} />

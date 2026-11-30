@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import {
-  Layers, FolderKanban, ListOrdered, Users, GraduationCap, Newspaper, ArrowRight, Eye, EyeOff, FileText, Globe,
+  Layers, FolderKanban, ListOrdered, Users, GraduationCap, Newspaper, ArrowRight, Eye, EyeOff, FileText, Globe, Quote,
 } from "lucide-react";
 
 type CardStat = {
@@ -105,6 +105,9 @@ export default function AdminDashboard() {
   const { data: siteContentCount } = useCount("site_content");
   const { data: totalMarkets } = useCount("markets");
   const { data: publishedMarkets } = useCount("markets", { published: true });
+  const { data: newComments } = useCount("insight_comments", { is_read: false });
+  const { data: hiddenComments } = useCount("insight_comments", { approved: false });
+  const { data: visibleComments } = useCount("insight_comments", { approved: true });
 
   const draftServices =
     totalServices !== undefined && publishedServices !== undefined
@@ -201,6 +204,19 @@ export default function AdminDashboard() {
         />
 
         <ManagementCard
+          icon={Quote}
+          title="Comments"
+          description="Add, edit, hide, or delete reader comments on your Insights articles."
+          to="/admin/comments"
+          ctaLabel="Manage Comments"
+          stats={[
+            { label: "New", value: newComments ?? null },
+            { label: "Visible", value: visibleComments ?? null },
+            { label: "Hidden", value: hiddenComments ?? null },
+          ]}
+        />
+
+        <ManagementCard
           icon={ListOrdered}
           title="How I Work"
           description="Manage the step-by-step process shown to visitors, from discovery to delivery."
@@ -285,6 +301,14 @@ export default function AdminDashboard() {
               <strong className="text-[#2A2424]">{draftInsights}</strong> insight{draftInsights === 1 ? "" : "s"} in draft
             </span>
           </div>
+        )}
+        {newComments !== undefined && newComments > 0 && (
+          <Link to="/admin/comments" className="flex items-center gap-2 text-sm text-[#524646]/70 hover:text-[#EC5B38]">
+            <Quote className="w-4 h-4 text-amber-600" />
+            <span>
+              <strong className="text-[#2A2424]">{newComments}</strong> new comment{newComments === 1 ? "" : "s"}
+            </span>
+          </Link>
         )}
       </div>
     </div>

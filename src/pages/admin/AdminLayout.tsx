@@ -20,6 +20,7 @@ import {
   Megaphone,
   Newspaper,
   Percent,
+  Quote,
   Users,
   User,
   X,
@@ -28,11 +29,11 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 /* ═══════════════════════════════════════════════════════════
-   NOTIFICATIONS (new partner applications + new contracts)
+   NOTIFICATIONS (partner applications, contracts, comments)
 ═══════════════════════════════════════════════════════════ */
 type NotificationItem = {
   id: string;
-  kind: "partner" | "contract";
+  kind: "partner" | "contract" | "comment";
   title: string;
   subtitle: string;
   to: string;
@@ -42,6 +43,7 @@ type NotificationItem = {
 type NotificationsData = {
   count: number;
   contractCount: number;
+  commentCount: number;
   items: NotificationItem[];
 };
 
@@ -108,11 +110,39 @@ function useNewApplications() {
         }));
       }
 
-      const items = [...partnerItems, ...contractItems]
+      // Comments are non-fatal too.
+      let commentCount = 0;
+      let commentItems: NotificationItem[] = [];
+      const comments = await supabase
+        .from("insight_comments")
+        .select("id, name, insight_slug, created_at", { count: "exact" })
+        .eq("is_read", false)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      if (comments.error) {
+        console.error("Unable to load comment notifications:", comments.error.message);
+      } else {
+        commentCount = comments.count ?? comments.data?.length ?? 0;
+        commentItems = (comments.data ?? []).map((c) => ({
+          id: `comment-${c.id}`,
+          kind: "comment",
+          title: c.name,
+          subtitle: `New comment · ${c.insight_slug}`,
+          to: "/admin/comments",
+          created_at: c.created_at,
+        }));
+      }
+
+      const items = [...partnerItems, ...contractItems, ...commentItems]
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 6);
 
-      return { count: (count ?? data?.length ?? 0) + contractCount, contractCount, items };
+      return {
+        count: (count ?? data?.length ?? 0) + contractCount + commentCount,
+        contractCount,
+        commentCount,
+        items,
+      };
     },
   });
 
@@ -124,6 +154,9 @@ function useNewApplications() {
         qc.invalidateQueries({ queryKey: ["admin-partner-applications"] });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "service_contracts" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-partner-applications", "new-bell"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "insight_comments" }, () => {
         qc.invalidateQueries({ queryKey: ["admin-partner-applications", "new-bell"] });
       })
       .subscribe();
@@ -216,7 +249,13 @@ function NotificationBell({
                       className="flex items-start gap-3 px-4 py-3 hover:bg-[#FBF9F5] border-b border-[#E8E2D6]/60 last:border-b-0"
                     >
                       <span className="mt-0.5 w-8 h-8 rounded-full bg-[#007979]/10 text-[#007979] flex items-center justify-center shrink-0">
-                        {n.kind === "contract" ? <FileSignature className="w-4 h-4" /> : <Inbox className="w-4 h-4" />}
+                        {n.kind === "contract" ? (
+                          <FileSignature className="w-4 h-4" />
+                        ) : n.kind === "comment" ? (
+                          <Quote className="w-4 h-4" />
+                        ) : (
+                          <Inbox className="w-4 h-4" />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm text-[#1A1A16] font-medium truncate">{n.title}</span>
@@ -230,7 +269,7 @@ function NotificationBell({
             )}
           </div>
 
-          <div className="grid grid-cols-2 border-t border-[#E8E2D6]">
+          <div className="grid grid-cols-3 border-t border-[#E8E2D6]">
             <Link
               to="/admin/partners"
               onClick={() => setOpen(false)}
@@ -244,6 +283,13 @@ function NotificationBell({
               className="block px-3 py-2.5 text-center text-[10px] font-display font-bold tracking-widest text-[#007979] hover:bg-[#FBF9F5] border-l border-[#E8E2D6]"
             >
               CONTRACTS
+            </Link>
+            <Link
+              to="/admin/comments"
+              onClick={() => setOpen(false)}
+              className="block px-3 py-2.5 text-center text-[10px] font-display font-bold tracking-widest text-[#007979] hover:bg-[#FBF9F5] border-l border-[#E8E2D6]"
+            >
+              COMMENTS
             </Link>
           </div>
         </div>
@@ -261,7 +307,8 @@ export default function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const notifications = useNewApplications();
   const newContracts = notifications.data?.contractCount ?? 0;
-  const newApplications = (notifications.data?.count ?? 0) - newContracts;
+  const newComments = notifications.data?.commentCount ?? 0;
+  const newApplications = (notifications.data?.count ?? 0) - newContracts - newComments;
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -278,6 +325,7 @@ export default function AdminLayout() {
     { to: "/admin/offers", label: "SERVICE OFFERS", icon: Percent },
     { to: "/admin/courses", label: "MANAGE COURSES", icon: GraduationCap },
     { to: "/admin/insights", label: "MANAGE INSIGHTS", icon: Newspaper },
+    { to: "/admin/comments", label: "COMMENTS", icon: Quote, badge: newComments },
     { to: "/admin/markets", label: "MANAGE MARKETS", icon: Globe },
     { to: "/admin/process-steps", label: "HOW I WORK", icon: ListOrdered },
     { to: "/admin/ideal-for", label: "IDEAL FOR", icon: Users },
